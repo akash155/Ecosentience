@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EcoSentience Change Detection</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 2rem;
+        }
+        h1 {
+            color: #2c3e50;
+        }
+        form {
+            margin-bottom: 1rem;
+        }
+        input[type="file"] {
+            margin-bottom: 1rem;
+        }
+        #result {
+            margin-top: 1rem;
+        }
+        #change-map {
+            max-width: 100%;
+            height: auto;
+            margin-top: 1rem;
+            border: 1px solid #ccc;
+        }
+    </style>
+</head>
+<body>
+    <h1>EcoSentience Change Detection</h1>
+    <form id="upload-form">
+        <label for="before-image">Upload Before Image:</label><br />
+        <input type="file" id="before-image" name="before-image" accept="image/*" required /><br />
+        <label for="after-image">Upload After Image:</label><br />
+        <input type="file" id="after-image" name="after-image" accept="image/*" required /><br />
+        <button type="submit">Analyze Change</button>
+    </form>
+    <div id="result"></div>
+    <img id="change-map" src="" alt="Change Map" style="display:none;" />
+    <script>
+        const form = document.getElementById('upload-form');
+        const resultDiv = document.getElementById('result');
+        const changeMapImg = document.getElementById('change-map');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            resultDiv.textContent = 'Analyzing...';
+            changeMapImg.style.display = 'none';
+            changeMapImg.src = '';
+
+            const beforeFile = document.getElementById('before-image').files[0];
+            const afterFile = document.getElementById('after-image').files[0];
+
+            if (!beforeFile || !afterFile) {
+                resultDiv.textContent = 'Please select both images.';
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('files', beforeFile);
+            formData.append('files', afterFile);
+
+            try {
+                const response = await fetch('/api/analyze/change_detection', {
+                    method: 'POST',
+                    body: formData,
+                });
+                const data = await response.json();
+
+                if (data.error) {
+                    resultDiv.textContent = 'Error: ' + data.error;
+                } else {
+                    resultDiv.textContent = `Change Percentage: ${data.change_percentage}`;
+                    changeMapImg.src = data.change_map_url;
+                    changeMapImg.style.display = 'block';
+                }
+            } catch (error) {
+                resultDiv.textContent = 'Error: ' + error.message;
+            }
+        });
+    </script>
+</body>
+</html>
